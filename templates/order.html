@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Place Order</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f7f7f7;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Navbar */
+    .navbar {
+      background-color: #ff7a00;
+      color: white;
+      padding: 18px 30px;
+      font-size: 22px;
+      font-weight: bold;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    .container {
+      padding: 40px;
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      margin-top: 40px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-size: 18px;
+      font-weight: bold;
+      color: #444;
+    }
+
+    input[type="number"] {
+      padding: 8px;
+      width: 90px;
+      font-size: 16px;
+      margin-left: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    /* Table styling */
+    table {
+      width: 100%;
+      margin-top: 25px;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    th {
+      background-color: #fff5e6;
+      color: #ff7a00;
+      font-weight: bold;
+      padding: 14px;
+      font-size: 16px;
+      text-align: left;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+      font-size: 15px;
+    }
+
+    tr:hover {
+      background-color: #fafafa;
+    }
+
+    td input[type="number"] {
+      width: 70px;
+    }
+
+    /* Place order button */
+    .btn {
+      display: inline-block;
+      margin-top: 25px;
+      padding: 12px 22px;
+      background-color: #ff7a00;
+      color: white;
+      border-radius: 6px;
+      border: none;
+      font-size: 17px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn:hover {
+      background-color: #e56d00;
+    }
+
+    #result {
+      margin-top: 25px;
+      font-weight: bold;
+      color: green;
+      font-size: 18px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="navbar">Place Order</div>
+
+  <div class="container">
+    <h1>🍽️ Create New Order</h1>
+
+    <label>Table Number:</label>
+    <input type="number" id="table_number" min="1" value="1">
+
+    <table id="menuTable">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Price (₹)</th>
+          <th>Quantity</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in menu %}
+        <tr data-id="{{ item.item_id }}">
+          <td>{{ item.name }}</td>
+          <td>₹ {{ item.price }}</td>
+          <td><input type="number" min="0" value="0"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <button class="btn" onclick="placeOrder()">Place Order</button>
+
+    <p id="result"></p>
+  </div>
+
+
+  <!-- === JS (unchanged logic) === -->
+  <script>
+    async function placeOrder() {
+      const table_number = parseInt(document.getElementById('table_number').value);
+      const rows = document.querySelectorAll("#menuTable tbody tr");
+      const items = [];
+
+      rows.forEach(row => {
+        const item_id = parseInt(row.dataset.id);
+        const quantity = parseInt(row.querySelector("input").value);
+        if (quantity > 0) {
+          items.push({ item_id, quantity });
+        }
+      });
+
+      if (items.length === 0) {
+        alert("⚠️ Please select at least one item!");
+        return;
+      }
+
+      try {
+        const response = await fetch("/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ table_number, items })
+        });
+
+        const data = await response.json();
+        document.getElementById("result").innerText =
+          `✅ Order #${data.order_id} placed successfully! Total: ₹${data.total_price}`;
+
+      } catch (err) {
+        console.error(err);
+        alert("❌ Failed to place order.");
+      }
+    }
+  </script>
+
+</body>
+
+</html>
